@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AmmoTube - Premium YouTube to MP3 & MP4 Converter</title>
+    <!-- Google Fonts Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Main Stylesheetheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- Background glow elements -->
+    <div class="glow-orb orb-1"></div>
+    <div class="glow-orb orb-2"></div>
+    <div class="glow-orb orb-3"></div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header>
+            <div class="logo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"></path>
+                    <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+                </svg>
+                <span>AmmoTube</span>
+            </div>
+            <h1>Premium YouTube Converter</h1>
+            <p class="subtitle">Convert any YouTube video to ultra-high-quality MP3 audio or MP4 video in seconds.</p>
+        </header>
+
+        <!-- Main Card Container -->
+        <main class="main-card glass">
+            <!-- STEP 1: Input URL -->
+            <section id="step-input" class="step-section active">
+                <form id="url-form" class="input-group">
+                    <div class="input-wrapper">
+                        <svg class="link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                        </svg>
+                        <input type="url" id="yt-url" placeholder="Paste YouTube video link here... (e.g. https://www.youtube.com/watch?v=...)" required autocomplete="off">
+                    </div>
+                    <button type="submit" id="btn-analyze" class="btn btn-primary btn-glow">
+                        <span>Analyze Video</span>
+                        <div class="spinner btn-spinner hidden"></div>
+                    </button>
+                </form>
+                <div class="supported-platforms">
+                    <span>Supports: YouTube Videos, Shorts, and Playlists</span>
+                </div>
+            </section>
+
+            <!-- STEP 2: Metadata & Options -->
+            <section id="step-meta" class="step-section">
+                <div class="meta-content">
+                    <div class="thumbnail-wrapper">
+                        <img id="meta-thumb" src="" alt="Video Thumbnail">
+                        <span id="meta-duration" class="duration-badge">0:00</span>
+                    </div>
+                    <div class="details-wrapper">
+                        <h2 id="meta-title" class="video-title">Video Title Placeholder</h2>
+                        <p id="meta-uploader" class="video-channel">Channel Name</p>
+                        
+                        <div class="converter-options">
+                            <!-- Format Selector Tabs -->
+                            <div class="format-tabs">
+                                <button type="button" class="tab-btn active" data-format="mp3">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M9 18V5l12-2v13"></path>
+                                        <circle cx="6" cy="18" r="3"></circle>
+                                        <circle cx="18" cy="16" r="3"></circle>
+                                    </svg>
+                                    Audio (MP3)
+                                </button>
+                                <button type="button" class="tab-btn" data-format="mp4">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
+                                        <line x1="7" y1="2" x2="7" y2="22"></line>
+                                        <line x1="17" y1="2" x2="17" y2="22"></line>
+                                        <line x1="2" y1="12" x2="22" y2="12"></line>
+                                        <line x1="2" y1="7" x2="7" y2="7"></line>
+                                        <line x1="2" y1="17" x2="7" y2="17"></line>
+                                        <line x1="17" y1="17" x2="22" y2="17"></line>
+                                        <line x1="17" y1="7" x2="22" y2="7"></line>
+                                    </svg>
+                                    Video (MP4)
+                                </button>
+                            </div>
+
+                            <!-- Quality Selectors -->
+                            <div class="quality-selector">
+                                <label for="quality-select">Select Quality:</label>
+                                <div class="select-wrapper">
+                                    <select id="quality-select">
+                                        <!-- Will be dynamically populated based on format -->
+                                    </select>
+                                    <svg class="select-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <polyline points="6 9 12 15 18 9"></polyline>
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="action-buttons">
+                            <button type="button" id="btn-back" class="btn btn-secondary">
+                                Back
+                            </button>
+                            <button type="button" id="btn-download-start" class="btn btn-primary btn-glow">
+                                Download File
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- STEP 3: Progress -->
+            <section id="step-progress" class="step-section">
+                <div class="progress-content">
+                    <div class="progress-status-container">
+                        <div class="spinner progress-spinner"></div>
+                        <h3 id="progress-status">Downloading Video...</h3>
+                        <p id="progress-video-title" class="progress-title">Video title...</p>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div class="progress-bar-container">
+                        <div class="progress-bar-track">
+                            <div id="progress-bar-fill" class="progress-bar-fill" style="width: 0%"></div>
+                        </div>
+                        <span id="progress-percent" class="progress-percent">0%</span>
+                    </div>
+
+                    <!-- Details Speed/ETA -->
+                    <div class="progress-meta">
+                        <div class="meta-item">
+                            <span class="meta-label">Speed</span>
+                            <span id="progress-speed" class="meta-value">0 KB/s</span>
+                        </div>
+                        <div class="meta-item">
+                            <span class="meta-label">ETA</span>
+                            <span id="progress-eta" class="meta-value">Calculating...</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- STEP 4: Success / Ready -->
+            <section id="step-success" class="step-section">
+                <div class="success-content">
+                    <div class="success-icon-wrapper">
+                        <svg class="success-checkmark" viewBox="0 0 52 52">
+                            <circle class="checkmark-circle" cx="26" cy="26" r="25" fill="none"/>
+                            <path class="checkmark-check" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8"/>
+                        </svg>
+                    </div>
+                    <h2>Conversion Complete!</h2>
+                    <p class="success-message">Your file has been processed and is ready for download.</p>
+                    
+                    <div class="file-info-box">
+                        <span id="success-format-badge" class="format-badge mp3">MP3</span>
+                        <div class="file-details">
+                            <h4 id="success-filename">MyDownloadedSong.mp3</h4>
+                            <p id="success-meta-details">Quality: 320kbps • Audio Only</p>
+                        </div>
+                    </div>
+
+                    <div class="success-actions">
+                        <a href="#" id="btn-download-file" class="btn btn-success btn-glow" download>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="7 10 12 15 17 10"></polyline>
+                                <line x1="12" y1="15" x2="12" y2="3"></line>
+                            </svg>
+                            Save to Device
+                        </a>
+                        <button type="button" id="btn-reset" class="btn btn-secondary">
+                            Convert Another Video
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Status / Error Messages Overlay -->
+        <div id="toast" class="toast hidden">
+            <div class="toast-content">
+                <svg class="toast-icon error-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                <span id="toast-message">An error occurred!</span>
+            </div>
+        </div>
+
+        <footer>
+            <p>&copy; 2026 AmmoTube • Built with Python Flask & yt-dlp</p>
+        </footer>
+    </div>
+
+    <!-- Main Javascript -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
