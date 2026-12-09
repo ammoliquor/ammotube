@@ -28,6 +28,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const progressPercent = document.getElementById('progress-percent');
     const progressSpeed = document.getElementById('progress-speed');
     const progressEta = document.getElementById('progress-eta');
+    const progressSize = document.getElementById('progress-size');
+    const progressRemaining = document.getElementById('progress-remaining');
 
     // Success step elements
     const successFormatBadge = document.getElementById('success-format-badge');
@@ -64,12 +66,22 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- Core Functions ---
 
     // Populate Quality Dropdown
+    function formatBytes(bytes) {
+        if (!bytes) return null;
+        const mb = bytes / (1024 * 1024);
+        if (mb >= 1024) return `${(mb / 1024).toFixed(2)} GB`;
+        if (mb >= 10) return `${Math.round(mb)} MB`;
+        return `${mb.toFixed(1)} MB`;
+    }
+
     function populateQualities(format) {
         qualitySelect.innerHTML = '';
+        const sizes = (currentVideoData && currentVideoData.sizes && currentVideoData.sizes[format]) || {};
         qualities[format].forEach(q => {
             const option = document.createElement('option');
             option.value = q.value;
-            option.textContent = q.label;
+            const size = formatBytes(sizes[q.value]);
+            option.textContent = size ? `${q.label} — ~${size}` : q.label;
             qualitySelect.appendChild(option);
         });
     }
@@ -222,13 +234,16 @@ document.addEventListener('DOMContentLoaded', () => {
                     progressPercent.textContent = `${data.progress}%`;
                     progressSpeed.textContent = data.speed;
                     progressEta.textContent = data.eta;
-                } 
+                    progressSize.textContent = data.size;
+                    progressRemaining.textContent = data.remaining;
+                }
                 else if (data.status === 'converting') {
                     progressStatus.textContent = 'Converting and packaging file...';
                     progressBarFill.style.width = '100%';
                     progressPercent.textContent = '99%';
                     progressSpeed.textContent = 'N/A';
                     progressEta.textContent = 'Processing...';
+                    progressRemaining.textContent = '0 MB';
                 }
                 else if (data.status === 'completed') {
                     clearInterval(pollInterval);

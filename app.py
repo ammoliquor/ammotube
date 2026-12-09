@@ -39,6 +39,50 @@ def format_duration(seconds):
         return f"{hours}:{minutes:02d}:{secs:02d}"
     return f"{minutes:02d}:{secs:02d}"
 
+MP3_QUALITIES = [320, 256, 192, 128]
+MP4_QUALITIES = [1080, 720, 480, 360]
+
+def _format_size(fmt, duration):
+    """Best-effort byte size for a single yt-dlp format entry."""
+    size = fmt.get('filesize') or fmt.get('filesize_approx')
+    if not size and fmt.get('tbr') and duration:
+        size = fmt['tbr'] * 1000 / 8 * duration  # tbr is in kbit/s
+    return size or 0
+
+def estimate_sizes(info):
+    """Estimate output file sizes (bytes) for each quality option."""
+    duration = info.get('duration') or 0
+    formats = info.get('formats') or []
+    sizes = {'mp3': {}, 'mp4': {}}
+
+    # MP3 is re-encoded at a constant bitrate, so size = bitrate * duration
+    for kbps in MP3_QUALITIES:
+        sizes['mp3'][str(kbps)] = int(kbps * 1000 / 8 * duration) if duration else None
+
+    # MP4: mirror the 'bestvideo[height<=q]+bestaudio' selection.
+    # yt-dlp lists formats from worst to best, so the last match is the one picked.
+    video_only = [f for f in formats if f.get('vcodec') not in (None, 'none')
+                  and f.get('acodec') == 'none' and f.get('height')]
+    audio_only = [f for f in formats if f.get('acodec') not in (None, 'none')
+                  and f.get('vcodec') == 'none']
+    combined = [f for f in formats if f.get('vcodec') not in (None, 'none')
+                and f.get('acodec') not in (None, 'none') and f.get('height')]
+    audio_size = _format_size(audio_only[-1], duration) if audio_only else 0
+
+    for height in MP4_QUALITIES:
+        size = 0
+        vids = [f for f in video_only if f['height'] <= height]
+        if vids and audio_size:
+            vsize = _format_size(vids[-1], duration)
+            size = vsize + audio_size if vsize else 0
+        if not size:
+            combos = [f for f in combined if f['height'] <= height]
+            if combos:
+                size = _format_size(combos[-1], duration)
+        sizes['mp4'][str(height)] = int(size) if size else None
+
+    return sizes
+
 @app.route('/')
 def index():
     return render_template('index.html')
@@ -71,7 +115,8 @@ def get_info():
                 'thumbnail': thumbnail,
                 'duration': format_duration(duration),
                 'uploader': uploader,
-                'url': url
+                'url': url,
+                'sizes': estimate_sizes(info)
             })
     except Exception as e:
         # Simplify common yt-dlp errors to be user friendly
@@ -88,10 +133,24 @@ def download_task(job_id, url, format_type, quality):
         # Out template path (using job_id to avoid name collisions)
         outtmpl_path = os.path.join(DOWNLOAD_DIR, f'{job_id}.%(ext)s')
         
+        # Bytes from streams already finished (MP4 downloads video then audio separately)
+        done_bytes = {'value': 0}
+
+        def fmt_mb(n):
+            mb = n / (1024 * 1024)
+            if mb >= 1024:
+                return f"{mb/1024:.2f} GB"
+            return f"{mb:.1f} MB"
+
         def hook(d):
             if d['status'] == 'downloading':
                 total = d.get('total_bytes') or d.get('total_bytes_estimate') or 0
                 downloaded = d.get('downloaded_bytes', 0)
+                if total > 0:
+                    overall_total = done_bytes['value'] + total
+                    overall_left = max(total - downloaded, 0)
+                    jobs[job_id]['size'] = fmt_mb(overall_total)
+                    jobs[job_id]['remaining'] = fmt_mb(overall_left)
                 if total > 0:
                     percent = (downloaded / total) * 100
                 else:
@@ -124,6 +183,8 @@ def download_task(job_id, url, format_type, quality):
                 jobs[job_id]['status'] = 'downloading'
                 
             elif d['status'] == 'finished':
+                done_bytes['value'] += d.get('total_bytes') or d.get('downloaded_bytes') or 0
+                jobs[job_id]['remaining'] = fmt_mb(0)
                 jobs[job_id]['progress'] = 100.0
                 jobs[job_id]['status'] = 'converting'
         
@@ -225,6 +286,8 @@ def start_download():
         'progress': 0.0,
         'speed': 'N/A',
         'eta': 'N/A',
+        'size': 'N/A',
+        'remaining': 'N/A',
         'title': 'Retrieving video data...',
         'error': None,
         'timestamp': time.time()
@@ -248,6 +311,8 @@ def get_progress(job_id):
         'progress': job['progress'],
         'speed': job['speed'],
         'eta': job['eta'],
+        'size': job.get('size', 'N/A'),
+        'remaining': job.get('remaining', 'N/A'),
         'title': job.get('title'),
         'error': job.get('error')
     })
